@@ -128,6 +128,23 @@ def create_checks(check):
 
     # ----------------------------------------------------------------------- #
     #
+    #                                   CPU
+    #
+    # ----------------------------------------------------------------------- #
+
+    check.CLASS = 'CPU'
+    check.TAGS = {'sysint-CPU', 'production', 'maintenance'}
+
+    check(
+        'cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor',
+        name='scaling-governor',
+        descr='Verify scaling governor is set correctly',
+        valid_systems=['daint', 'eiger', 'santis', 'clariden'],
+        expected=r'performance',
+    )
+
+    # ----------------------------------------------------------------------- #
+    #
     #                                   Network
     #
     # ----------------------------------------------------------------------- #
@@ -494,7 +511,8 @@ def create_checks(check):
         'printenv SCRATCH || echo FAILED',
         name='env-scratch',
         descr='Verify SCRATCH environment variable is set',
-        valid_systems=['daint', 'eiger', 'santis', 'clariden'],
+        valid_systems=['daint', 'eiger', 'santis', 'clariden',
+                       'starlex', 'pilatus'],
         not_expected=r'FAILED'
     )
     check(
@@ -530,7 +548,7 @@ def create_checks(check):
         'bash -c "[[ $SCRATCH == /ritom/scratch/cscs/*  ]] || echo FAILED"',
         name='scratch-path-check-ritom',
         descr='Verify SCRATCH path is under /ritom/scratch/cscs',
-        valid_systems=['daint', 'eiger'],
+        valid_systems=['daint', 'eiger', 'starlex', 'pilatus'],
         not_expected=r'FAILED'
     )
     check(
@@ -841,6 +859,11 @@ if __name__ == '__main__':
 else:
     import reframe as rfm  # noqa: F401
 
+    # Keep ReFrame loading this file across versions: <= 4.11.0 detects
+    # test files by a reframe import, >= 4.11.1 by any read of
+    # simple_test, since the checks here are registered dynamically by
+    # utils.py (reframe-hpc/reframe#3672).
+    rfm.simple_test
     check.MODULE_NAME = __name__
 
 create_checks(check)
